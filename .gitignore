@@ -9,6 +9,9 @@ out/
 ### Java ###
 *.class
 
+### Local test tooling (downloaded, not committed) ###
+lib/
+
 ### Eclipse ###
 .apt_generated
 .classpath
