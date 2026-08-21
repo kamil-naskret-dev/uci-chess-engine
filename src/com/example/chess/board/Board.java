@@ -30,6 +30,10 @@ public class Board {
         }
     }
 
+    public Piece getPiece(int row, int col) {
+        return squares[row][col];
+    }
+
     public void printBoard() {
         for (int row = BOARD_SIZE - 1; row >= 0; row--) {
             for (int col = 0; col < BOARD_SIZE; col++) {

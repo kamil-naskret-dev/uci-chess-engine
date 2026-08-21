@@ -4,7 +4,7 @@ A chess engine written in plain Java (no build tools, no external dependencies),
 
 ## Status
 
-Work in progress — learning project. Current stage: project scaffolding.
+Work in progress — learning project. Stage 1 (board/piece representation) done. Currently: setting up JUnit tests before starting move generation.
 
 Planned build stages:
 1. Board and piece representation + console print
@@ -30,7 +30,32 @@ com.example.chess
 
 ## Building and running
 
-No build tool (Maven/Gradle) — plain `javac`/`java`. Build/run instructions will be added here once the first UCI-connectable version exists (stage 4).
+No build tool (Maven/Gradle) — plain `javac`/`java`.
+
+```
+javac -d out $(find src -name "*.java")
+java -cp out com.example.chess.Main
+```
+
+Full UCI usage instructions will be added here once a real GUI can connect (stage 4).
+
+## Testing
+
+Tests use JUnit 5 (Jupiter) via the standalone console launcher jar — no build tool needed. The jar isn't committed to the repo (see `.gitignore`); download it once:
+
+```
+mkdir -p lib
+curl -L -o lib/junit-platform-console-standalone-1.12.2.jar \
+  https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/1.12.2/junit-platform-console-standalone-1.12.2.jar
+```
+
+Test sources live in `test/`, mirroring the `src/` package structure.
+
+```
+javac -d out $(find src -name "*.java")
+javac -cp "out;lib/junit-platform-console-standalone-1.12.2.jar" -d out-test $(find test -name "*.java")
+java -jar lib/junit-platform-console-standalone-1.12.2.jar execute -cp "out;out-test" --scan-classpath --details=tree
+```
 
 ## License
 
