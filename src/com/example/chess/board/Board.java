@@ -13,6 +13,15 @@ public class Board {
     };
 
     private final Piece[][] squares = new Piece[SIZE][SIZE];
+    private Color sideToMove = Color.WHITE;
+
+    public Color getSideToMove() {
+        return sideToMove;
+    }
+
+    public void switchSideToMove() {
+        sideToMove = sideToMove.opposite();
+    }
 
     public void setupStartingPosition() {
         for (int col = 0; col < SIZE; col++) {
