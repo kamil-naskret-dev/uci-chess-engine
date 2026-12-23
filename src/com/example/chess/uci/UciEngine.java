@@ -7,6 +7,8 @@ import com.example.chess.moves.LegalMoveFilter;
 import com.example.chess.moves.Move;
 import com.example.chess.moves.MoveExecutor;
 import com.example.chess.moves.MoveGenerator;
+import com.example.chess.rules.GameState;
+import com.example.chess.rules.GameStateEvaluator;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -20,6 +22,7 @@ public class UciEngine {
     private final MoveGenerator moveGenerator = new MoveGenerator();
     private final MoveExecutor moveExecutor = new MoveExecutor();
     private final LegalMoveFilter legalMoveFilter = new LegalMoveFilter();
+    private final GameStateEvaluator gameStateEvaluator = new GameStateEvaluator();
     private final Random random = new Random();
 
     public void run() {
@@ -81,7 +84,14 @@ public class UciEngine {
         Color sideToMove = board.getSideToMove();
         List<Move> pseudoLegal = moveGenerator.generateAllMoves(board, sideToMove);
         List<Move> legalMoves = legalMoveFilter.filterLegal(board, sideToMove, pseudoLegal);
-        if (legalMoves.isEmpty()) {
+
+        GameState state = gameStateEvaluator.evaluate(board, sideToMove, legalMoves);
+        if (state == GameState.CHECKMATE) {
+            System.out.println("info score mate 0");
+            System.out.println("bestmove 0000");
+            return;
+        }
+        if (state == GameState.STALEMATE) {
             System.out.println("bestmove 0000");
             return;
         }
