@@ -10,12 +10,12 @@ import com.example.chess.moves.MoveExecutor;
 import com.example.chess.moves.MoveGenerator;
 import com.example.chess.rules.GameState;
 import com.example.chess.rules.GameStateEvaluator;
+import com.example.chess.search.SearchEngine;
 
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.List;
-import java.util.Random;
 
 public class UciEngine {
 
@@ -24,7 +24,7 @@ public class UciEngine {
     private final MoveExecutor moveExecutor = new MoveExecutor();
     private final LegalMoveFilter legalMoveFilter = new LegalMoveFilter();
     private final GameStateEvaluator gameStateEvaluator = new GameStateEvaluator();
-    private final Random random = new Random();
+    private final SearchEngine searchEngine = new SearchEngine();
 
     public void run() {
         board.setupStartingPosition();
@@ -105,7 +105,7 @@ public class UciEngine {
             return;
         }
 
-        Move chosen = legalMoves.get(random.nextInt(legalMoves.size()));
+        Move chosen = searchEngine.bestMove(board, sideToMove);
         System.out.println("bestmove " + formatMove(chosen));
     }
 
