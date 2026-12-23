@@ -20,8 +20,13 @@ public class CheckDetector {
             return false;
         }
 
-        List<Move> opponentMoves = moveGenerator.generateAllMoves(board, color.opposite());
+        List<Move> opponentMoves = moveGenerator.generateAllAttacks(board, color.opposite());
         return opponentMoves.stream().anyMatch(move -> move.to().equals(kingSquare));
+    }
+
+    public boolean isSquareAttacked(Board board, Square square, Color byColor) {
+        List<Move> opponentMoves = moveGenerator.generateAllAttacks(board, byColor);
+        return opponentMoves.stream().anyMatch(m -> m.to().equals(square));
     }
 
     private Square findKing(Board board, Color color) {
