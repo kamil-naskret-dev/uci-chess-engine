@@ -47,6 +47,17 @@ public class Board {
         squares[square.row()][square.col()] = piece;
     }
 
+    public Board copy() {
+        Board copy = new Board();
+        for (int row = 0; row < SIZE; row++) {
+            for (int col = 0; col < SIZE; col++) {
+                copy.squares[row][col] = this.squares[row][col];
+            }
+        }
+        copy.sideToMove = this.sideToMove;
+        return copy;
+    }
+
     public void printBoard() {
         for (int row = SIZE - 1; row >= 0; row--) {
             for (int col = 0; col < SIZE; col++) {

@@ -1,7 +1,9 @@
 package com.example.chess.uci;
 
 import com.example.chess.board.Board;
+import com.example.chess.board.Color;
 import com.example.chess.board.Square;
+import com.example.chess.moves.LegalMoveFilter;
 import com.example.chess.moves.Move;
 import com.example.chess.moves.MoveExecutor;
 import com.example.chess.moves.MoveGenerator;
@@ -17,6 +19,7 @@ public class UciEngine {
     private final Board board = new Board();
     private final MoveGenerator moveGenerator = new MoveGenerator();
     private final MoveExecutor moveExecutor = new MoveExecutor();
+    private final LegalMoveFilter legalMoveFilter = new LegalMoveFilter();
     private final Random random = new Random();
 
     public void run() {
@@ -75,7 +78,9 @@ public class UciEngine {
     }
 
     private void handleGo() {
-        List<Move> legalMoves = moveGenerator.generateAllMoves(board, board.getSideToMove());
+        Color sideToMove = board.getSideToMove();
+        List<Move> pseudoLegal = moveGenerator.generateAllMoves(board, sideToMove);
+        List<Move> legalMoves = legalMoveFilter.filterLegal(board, sideToMove, pseudoLegal);
         if (legalMoves.isEmpty()) {
             System.out.println("bestmove 0000");
             return;
