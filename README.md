@@ -4,18 +4,18 @@ A chess engine written in plain Java (no build tools, no external dependencies),
 
 ## Status
 
-Work in progress — learning project. Stages 1–4 done (board, pseudo-legal move generation, applying moves, UCI protocol skeleton). Engine now speaks UCI over stdin/stdout and picks a random legal move on `go` (placeholder — real move selection comes later). Next: check detection.
+MVP complete. All 7 planned stages done — the engine plays fully legal chess (check detection, checkmate/stalemate, pawn promotion, FEN support) and speaks UCI over stdin/stdout. Plugs into any UCI-compatible GUI.
 
 Planned build stages:
-1. Board and piece representation + console print
-2. Pseudo-legal move generation per piece type
-3. Applying moves to board state
-4. UCI protocol skeleton (`uci` / `isready` / `position` / `go` / `quit`) — first point a real GUI can connect
-5. Check detection, filtering to fully-legal moves
-6. Checkmate / stalemate detection
-7. First full end-to-end game via Arena/CuteChess
+1. Board and piece representation + console print ✅
+2. Pseudo-legal move generation per piece type ✅
+3. Applying moves to board state ✅
+4. UCI protocol skeleton (`uci` / `isready` / `position` / `go` / `quit`) ✅
+5. Check detection, filtering to fully-legal moves ✅
+6. Checkmate / stalemate detection ✅
+7. First full end-to-end game via Arena/CuteChess ✅
 
-Deferred for later (post-MVP): castling, en passant, pawn promotion, draw rules (50-move, repetition, dead position), a real move-search AI (evaluation function, minimax, alpha-beta pruning), UCI time controls, PGN save/load.
+Deferred for later (post-MVP): castling, en passant, draw rules (50-move, repetition, dead position), a real move-search AI (evaluation function, minimax, alpha-beta pruning), UCI time controls, PGN save/load.
 
 ## Project structure
 
@@ -37,7 +37,18 @@ javac -d out $(find src -name "*.java")
 java -cp out com.example.chess.Main
 ```
 
-`Main` now starts the UCI loop directly — the engine waits for commands on stdin (`uci`, `isready`, `position ...`, `go`, `quit`) and replies on stdout. Instructions for plugging it into a GUI (Arena/CuteChess) will be added once that's been tried end-to-end (stage 7).
+The engine waits for UCI commands on stdin and replies on stdout.
+
+## Connecting to a GUI (CuteChess)
+
+1. Download [CuteChess](https://cutechess.com/) and install it
+2. Compile the engine: `javac -d out $(find src -name "*.java")`
+3. In CuteChess: **Tools → Settings → Engines → Add engine**
+   - Name: `uci-chess-engine`
+   - Command: full path to `engine.bat` (e.g. `C:\path\to\uci-chess-engine\engine.bat`)
+   - Protocol: `UCI`
+4. Start a new game: **Game → New game**, select the engine as one of the players
+5. Play
 
 ## Testing
 

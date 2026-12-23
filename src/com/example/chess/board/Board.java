@@ -24,6 +24,9 @@ public class Board {
     }
 
     public void setupStartingPosition() {
+        clearBoard();
+        sideToMove = Color.WHITE;
+
         for (int col = 0; col < SIZE; col++) {
             squares[WHITE_PAWN_ROW][col] = new Piece(PieceType.PAWN, Color.WHITE);
             squares[BLACK_PAWN_ROW][col] = new Piece(PieceType.PAWN, Color.BLACK);
