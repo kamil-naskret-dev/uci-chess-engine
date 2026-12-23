@@ -2,6 +2,7 @@ package com.example.chess.uci;
 
 import com.example.chess.board.Board;
 import com.example.chess.board.Color;
+import com.example.chess.board.PieceType;
 import com.example.chess.board.Square;
 import com.example.chess.moves.LegalMoveFilter;
 import com.example.chess.moves.Move;
@@ -111,7 +112,18 @@ public class UciEngine {
     private Move parseMove(String uciMove) {
         Square from = parseSquare(uciMove.substring(0, 2));
         Square to = parseSquare(uciMove.substring(2, 4));
-        return new Move(from, to);
+        PieceType promotion = uciMove.length() == 5 ? charToPromotion(uciMove.charAt(4)) : null;
+        return new Move(from, to, promotion);
+    }
+
+    private PieceType charToPromotion(char c) {
+        return switch (c) {
+            case 'q' -> PieceType.QUEEN;
+            case 'r' -> PieceType.ROOK;
+            case 'b' -> PieceType.BISHOP;
+            case 'n' -> PieceType.KNIGHT;
+            default -> null;
+        };
     }
 
     private Square parseSquare(String square) {
@@ -121,7 +133,18 @@ public class UciEngine {
     }
 
     private String formatMove(Move move) {
-        return formatSquare(move.from()) + formatSquare(move.to());
+        String base = formatSquare(move.from()) + formatSquare(move.to());
+        if (move.promotion() == null) {
+            return base;
+        }
+        char promoChar = switch (move.promotion()) {
+            case QUEEN  -> 'q';
+            case ROOK   -> 'r';
+            case BISHOP -> 'b';
+            case KNIGHT -> 'n';
+            default     -> '?';
+        };
+        return base + promoChar;
     }
 
     private String formatSquare(Square square) {

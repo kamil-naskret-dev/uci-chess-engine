@@ -20,7 +20,10 @@ public class MoveExecutor {
             return false;
         }
 
-        board.setPiece(move.to(), piece);
+        Piece placed = move.promotion() != null
+                ? new Piece(move.promotion(), piece.color())
+                : piece;
+        board.setPiece(move.to(), placed);
         board.setPiece(move.from(), null);
         board.switchSideToMove();
         return true;

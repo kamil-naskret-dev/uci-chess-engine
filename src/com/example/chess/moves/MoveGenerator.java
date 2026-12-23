@@ -3,6 +3,7 @@ package com.example.chess.moves;
 import com.example.chess.board.Board;
 import com.example.chess.board.Color;
 import com.example.chess.board.Piece;
+import com.example.chess.board.PieceType;
 import com.example.chess.board.Square;
 
 import java.util.ArrayList;
@@ -64,14 +65,19 @@ public class MoveGenerator {
         };
     }
 
+    private static final PieceType[] PROMOTION_PIECES = {
+            PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT
+    };
+
     private List<Move> pawnMoves(Board board, Square from, Color color) {
         List<Move> moves = new ArrayList<>();
         int direction = (color == Color.WHITE) ? 1 : -1;
         int startRow = (color == Color.WHITE) ? 1 : 6;
+        int promotionRow = (color == Color.WHITE) ? 7 : 0;
 
         int oneStepRow = from.row() + direction;
         if (isInBounds(oneStepRow, from.col()) && board.getPiece(new Square(oneStepRow, from.col())) == null) {
-            moves.add(new Move(from, new Square(oneStepRow, from.col())));
+            addPawnMove(moves, from, new Square(oneStepRow, from.col()), promotionRow);
 
             int twoStepRow = from.row() + 2 * direction;
             if (from.row() == startRow && board.getPiece(new Square(twoStepRow, from.col())) == null) {
@@ -86,11 +92,21 @@ public class MoveGenerator {
             }
             Piece target = board.getPiece(new Square(oneStepRow, captureCol));
             if (target != null && target.color() != color) {
-                moves.add(new Move(from, new Square(oneStepRow, captureCol)));
+                addPawnMove(moves, from, new Square(oneStepRow, captureCol), promotionRow);
             }
         }
 
         return moves;
+    }
+
+    private void addPawnMove(List<Move> moves, Square from, Square to, int promotionRow) {
+        if (to.row() == promotionRow) {
+            for (PieceType piece : PROMOTION_PIECES) {
+                moves.add(new Move(from, to, piece));
+            }
+        } else {
+            moves.add(new Move(from, to));
+        }
     }
 
     private List<Move> leapMoves(Board board, Square from, Color color, int[][] offsets) {
