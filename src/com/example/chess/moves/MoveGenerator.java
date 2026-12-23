@@ -34,6 +34,20 @@ public class MoveGenerator {
             {1, 1}, {1, -1}, {-1, 1}, {-1, -1}
     };
 
+    public List<Move> generateAllMoves(Board board, Color color) {
+        List<Move> allMoves = new ArrayList<>();
+        for (int row = 0; row < Board.SIZE; row++) {
+            for (int col = 0; col < Board.SIZE; col++) {
+                Square square = new Square(row, col);
+                Piece piece = board.getPiece(square);
+                if (piece != null && piece.color() == color) {
+                    allMoves.addAll(generateMoves(board, square));
+                }
+            }
+        }
+        return allMoves;
+    }
+
     public List<Move> generateMoves(Board board, Square from) {
         Piece piece = board.getPiece(from);
         if (piece == null) {

@@ -1,0 +1,109 @@
+package com.example.chess.uci;
+
+import com.example.chess.board.Board;
+import com.example.chess.board.Square;
+import com.example.chess.moves.Move;
+import com.example.chess.moves.MoveExecutor;
+import com.example.chess.moves.MoveGenerator;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.util.List;
+import java.util.Random;
+
+public class UciEngine {
+
+    private final Board board = new Board();
+    private final MoveGenerator moveGenerator = new MoveGenerator();
+    private final MoveExecutor moveExecutor = new MoveExecutor();
+    private final Random random = new Random();
+
+    public void run() {
+        board.setupStartingPosition();
+
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(System.in))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                handleCommand(line.trim());
+            }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private void handleCommand(String command) {
+        if (command.equals("uci")) {
+            handleUci();
+        } else if (command.equals("isready")) {
+            System.out.println("readyok");
+        } else if (command.equals("ucinewgame")) {
+            board.setupStartingPosition();
+        } else if (command.startsWith("position")) {
+            handlePosition(command);
+        } else if (command.startsWith("go")) {
+            handleGo();
+        } else if (command.equals("quit")) {
+            System.exit(0);
+        }
+        // unrecognized commands are ignored, per the UCI protocol
+    }
+
+    private void handleUci() {
+        System.out.println("id name uci-chess-engine");
+        System.out.println("id author Kamil Naskret");
+        System.out.println("uciok");
+    }
+
+    private void handlePosition(String command) {
+        board.setupStartingPosition();
+
+        String[] tokens = command.split("\\s+");
+        int movesIndex = -1;
+        for (int i = 0; i < tokens.length; i++) {
+            if (tokens[i].equals("moves")) {
+                movesIndex = i;
+                break;
+            }
+        }
+
+        if (movesIndex != -1) {
+            for (int i = movesIndex + 1; i < tokens.length; i++) {
+                moveExecutor.applyMove(board, parseMove(tokens[i]));
+            }
+        }
+    }
+
+    private void handleGo() {
+        List<Move> legalMoves = moveGenerator.generateAllMoves(board, board.getSideToMove());
+        if (legalMoves.isEmpty()) {
+            System.out.println("bestmove 0000");
+            return;
+        }
+
+        Move chosen = legalMoves.get(random.nextInt(legalMoves.size()));
+        System.out.println("bestmove " + formatMove(chosen));
+    }
+
+    private Move parseMove(String uciMove) {
+        Square from = parseSquare(uciMove.substring(0, 2));
+        Square to = parseSquare(uciMove.substring(2, 4));
+        return new Move(from, to);
+    }
+
+    private Square parseSquare(String square) {
+        int col = square.charAt(0) - 'a';
+        int row = square.charAt(1) - '1';
+        return new Square(row, col);
+    }
+
+    private String formatMove(Move move) {
+        return formatSquare(move.from()) + formatSquare(move.to());
+    }
+
+    private String formatSquare(Square square) {
+        char file = (char) ('a' + square.col());
+        char rank = (char) ('1' + square.row());
+        return "" + file + rank;
+    }
+}

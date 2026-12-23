@@ -4,7 +4,7 @@ A chess engine written in plain Java (no build tools, no external dependencies),
 
 ## Status
 
-Work in progress — learning project. Stage 1 (board/piece representation) done. Currently: setting up JUnit tests before starting move generation.
+Work in progress — learning project. Stages 1–4 done (board, pseudo-legal move generation, applying moves, UCI protocol skeleton). Engine now speaks UCI over stdin/stdout and picks a random legal move on `go` (placeholder — real move selection comes later). Next: check detection.
 
 Planned build stages:
 1. Board and piece representation + console print
@@ -37,7 +37,7 @@ javac -d out $(find src -name "*.java")
 java -cp out com.example.chess.Main
 ```
 
-Full UCI usage instructions will be added here once a real GUI can connect (stage 4).
+`Main` now starts the UCI loop directly — the engine waits for commands on stdin (`uci`, `isready`, `position ...`, `go`, `quit`) and replies on stdout. Instructions for plugging it into a GUI (Arena/CuteChess) will be added once that's been tried end-to-end (stage 7).
 
 ## Testing
 
