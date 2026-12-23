@@ -33,6 +33,62 @@ public class Board {
         placeBackRank(BLACK_BACK_RANK, Color.BLACK);
     }
 
+    public void setupFromFen(String fen) {
+        String[] fields = fen.split("\\s+");
+        if (fields.length < 2) {
+            return;
+        }
+
+        clearBoard();
+        parsePiecePlacement(fields[0]);
+        sideToMove = fields[1].equals("b") ? Color.BLACK : Color.WHITE;
+    }
+
+    private void clearBoard() {
+        for (int row = 0; row < SIZE; row++) {
+            for (int col = 0; col < SIZE; col++) {
+                squares[row][col] = null;
+            }
+        }
+    }
+
+    private void parsePiecePlacement(String placement) {
+        String[] ranks = placement.split("/");
+        if (ranks.length != SIZE) {
+            return;
+        }
+
+        for (int i = 0; i < SIZE; i++) {
+            int row = SIZE - 1 - i; // FEN starts from rank 8 (row 7)
+            int col = 0;
+            for (char c : ranks[i].toCharArray()) {
+                if (Character.isDigit(c)) {
+                    col += c - '0';
+                } else {
+                    Piece piece = fenCharToPiece(c);
+                    if (piece != null && col < SIZE) {
+                        squares[row][col] = piece;
+                    }
+                    col++;
+                }
+            }
+        }
+    }
+
+    private Piece fenCharToPiece(char c) {
+        Color color = Character.isUpperCase(c) ? Color.WHITE : Color.BLACK;
+        PieceType type = switch (Character.toLowerCase(c)) {
+            case 'p' -> PieceType.PAWN;
+            case 'n' -> PieceType.KNIGHT;
+            case 'b' -> PieceType.BISHOP;
+            case 'r' -> PieceType.ROOK;
+            case 'q' -> PieceType.QUEEN;
+            case 'k' -> PieceType.KING;
+            default -> null;
+        };
+        return type != null ? new Piece(type, color) : null;
+    }
+
     private void placeBackRank(int row, Color color) {
         for (int col = 0; col < SIZE; col++) {
             squares[row][col] = new Piece(BACK_RANK_ORDER[col], color);

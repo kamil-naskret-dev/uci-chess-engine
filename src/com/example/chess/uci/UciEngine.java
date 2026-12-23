@@ -52,7 +52,6 @@ public class UciEngine {
         } else if (command.equals("quit")) {
             System.exit(0);
         }
-        // unrecognized commands are ignored, per the UCI protocol
     }
 
     private void handleUci() {
@@ -62,15 +61,24 @@ public class UciEngine {
     }
 
     private void handlePosition(String command) {
-        board.setupStartingPosition();
-
         String[] tokens = command.split("\\s+");
+
         int movesIndex = -1;
         for (int i = 0; i < tokens.length; i++) {
             if (tokens[i].equals("moves")) {
                 movesIndex = i;
                 break;
             }
+        }
+
+        if (tokens.length >= 2 && tokens[1].equals("fen")) {
+            int fenEnd = movesIndex != -1 ? movesIndex : tokens.length;
+            if (fenEnd >= 8) { // "position" + "fen" + 6 FEN fields
+                String fen = String.join(" ", java.util.Arrays.copyOfRange(tokens, 2, fenEnd));
+                board.setupFromFen(fen);
+            }
+        } else {
+            board.setupStartingPosition();
         }
 
         if (movesIndex != -1) {
