@@ -21,6 +21,7 @@ public class Board {
     private boolean blackQueenside = false;
 
     private Square enPassantTarget = null;
+    private int halfmoveClock = 0;
 
     // --- side to move ---
 
@@ -51,6 +52,12 @@ public class Board {
 
     public void setEnPassantTarget(Square target) { enPassantTarget = target; }
 
+    // --- halfmove clock ---
+
+    public int getHalfmoveClock() { return halfmoveClock; }
+
+    public void setHalfmoveClock(int clock) { halfmoveClock = clock; }
+
     // --- piece access ---
 
     public Piece getPiece(Square square) {
@@ -68,6 +75,7 @@ public class Board {
         sideToMove    = Color.WHITE;
         whiteKingside = whiteQueenside = blackKingside = blackQueenside = true;
         enPassantTarget = null;
+        halfmoveClock = 0;
 
         for (int col = 0; col < SIZE; col++) {
             squares[WHITE_PAWN_ROW][col] = new Piece(PieceType.PAWN, Color.WHITE);
@@ -92,6 +100,10 @@ public class Board {
 
         if (fields.length >= 3) parseCastlingRights(fields[2]);
         if (fields.length >= 4) parseEnPassant(fields[3]);
+        halfmoveClock = 0;
+        if (fields.length >= 5) {
+            try { halfmoveClock = Integer.parseInt(fields[4]); } catch (NumberFormatException ignored) {}
+        }
     }
 
     private void parseCastlingRights(String castling) {
@@ -130,6 +142,7 @@ public class Board {
         copy.blackKingside   = this.blackKingside;
         copy.blackQueenside  = this.blackQueenside;
         copy.enPassantTarget = this.enPassantTarget;
+        copy.halfmoveClock   = this.halfmoveClock;
         return copy;
     }
 
@@ -177,6 +190,37 @@ public class Board {
             default  -> null;
         };
         return type != null ? new Piece(type, color) : null;
+    }
+
+    public String positionKey() {
+        StringBuilder sb = new StringBuilder();
+        for (int row = SIZE - 1; row >= 0; row--) {
+            int empty = 0;
+            for (int col = 0; col < SIZE; col++) {
+                Piece piece = squares[row][col];
+                if (piece == null) {
+                    empty++;
+                } else {
+                    if (empty > 0) { sb.append(empty); empty = 0; }
+                    sb.append(piece.charSymbol());
+                }
+            }
+            if (empty > 0) sb.append(empty);
+            if (row > 0) sb.append('/');
+        }
+        sb.append(' ').append(sideToMove == Color.WHITE ? 'w' : 'b');
+        sb.append(' ');
+        String castling = (whiteKingside ? "K" : "") + (whiteQueenside ? "Q" : "")
+                        + (blackKingside ? "k" : "") + (blackQueenside ? "q" : "");
+        sb.append(castling.isEmpty() ? "-" : castling);
+        sb.append(' ');
+        if (enPassantTarget != null) {
+            sb.append((char) ('a' + enPassantTarget.col()));
+            sb.append((char) ('1' + enPassantTarget.row()));
+        } else {
+            sb.append('-');
+        }
+        return sb.toString();
     }
 
     public void printBoard() {

@@ -30,6 +30,13 @@ public class MoveExecutor {
     private void executMove(Board board, Move move, Piece piece) {
         boolean isCastling  = isCastling(piece, move);
         boolean isEnPassant = isEnPassant(board, piece, move);
+        boolean isCapture   = board.getPiece(move.to()) != null || isEnPassant;
+
+        if (piece.type() == PieceType.PAWN || isCapture) {
+            board.setHalfmoveClock(0);
+        } else {
+            board.setHalfmoveClock(board.getHalfmoveClock() + 1);
+        }
 
         // move piece (handle promotion)
         Piece placed = move.promotion() != null ? new Piece(move.promotion(), piece.color()) : piece;
