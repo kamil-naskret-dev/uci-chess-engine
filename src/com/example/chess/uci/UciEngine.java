@@ -21,6 +21,12 @@ import java.util.List;
 
 public class UciEngine {
 
+    private static final int FIFTY_MOVE_RULE_LIMIT     = 100;
+    private static final int THREEFOLD_REPETITION_COUNT = 3;
+    private static final int UCI_MOVE_LENGTH            = 4;
+    private static final int UCI_PROMOTION_LENGTH       = 5;
+    private static final int UCI_PROMOTION_CHAR_INDEX   = 4;
+
     private final Board board = new Board();
     private final MoveGenerator moveGenerator = new MoveGenerator();
     private final MoveExecutor moveExecutor = new MoveExecutor();
@@ -103,14 +109,14 @@ public class UciEngine {
         List<Move> pseudoLegal = moveGenerator.generateAllMoves(board, sideToMove);
         List<Move> legalMoves = legalMoveFilter.filterLegal(board, sideToMove, pseudoLegal);
 
-        if (board.getHalfmoveClock() >= 100) {
+        if (board.getHalfmoveClock() >= FIFTY_MOVE_RULE_LIMIT) {
             System.out.println("info score cp 0");
             System.out.println("bestmove 0000");
             return;
         }
 
         String currentKey = board.positionKey();
-        if (Collections.frequency(positionHistory, currentKey) >= 3) {
+        if (Collections.frequency(positionHistory, currentKey) >= THREEFOLD_REPETITION_COUNT) {
             System.out.println("info score cp 0");
             System.out.println("bestmove 0000");
             return;
@@ -133,8 +139,9 @@ public class UciEngine {
 
     private Move parseMove(String uciMove) {
         Square from = parseSquare(uciMove.substring(0, 2));
-        Square to = parseSquare(uciMove.substring(2, 4));
-        PieceType promotion = uciMove.length() == 5 ? charToPromotion(uciMove.charAt(4)) : null;
+        Square to = parseSquare(uciMove.substring(2, UCI_MOVE_LENGTH));
+        PieceType promotion = uciMove.length() == UCI_PROMOTION_LENGTH
+                ? charToPromotion(uciMove.charAt(UCI_PROMOTION_CHAR_INDEX)) : null;
         return new Move(from, to, promotion);
     }
 

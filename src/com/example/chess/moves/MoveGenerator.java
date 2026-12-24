@@ -11,6 +11,14 @@ import java.util.List;
 
 public class MoveGenerator {
 
+    private static final int BLACK_PAWN_START_ROW = 6;
+
+    private static final int KING_KINGSIDE_DEST_COL      = 6;
+    private static final int KING_KINGSIDE_TRANSIT_COL   = 5;
+    private static final int KING_QUEENSIDE_DEST_COL     = 2;
+    private static final int KING_QUEENSIDE_TRANSIT_COL  = 3;
+    private static final int KING_QUEENSIDE_BETWEEN_COL  = 1;
+
     private static final int[][] KNIGHT_OFFSETS = {
             {-2, -1}, {-2, 1}, {-1, -2}, {-1, 2},
             {1, -2}, {1, 2}, {2, -1}, {2, 1}
@@ -78,7 +86,9 @@ public class MoveGenerator {
 
     private List<Move> movesFromSquare(Board board, Square from, boolean includeCastling) {
         Piece piece = board.getPiece(from);
-        if (piece == null) return List.of();
+        if (piece == null) {
+            return List.of();
+        }
 
         return switch (piece.type()) {
             case PAWN   -> pawnMoves(board, from, piece.color());
@@ -96,22 +106,43 @@ public class MoveGenerator {
 
     private List<Move> pawnMoves(Board board, Square from, Color color) {
         List<Move> moves = new ArrayList<>();
+        addPawnPushes(moves, board, from, color);
+        addPawnCaptures(moves, board, from, color);
+        return moves;
+    }
+
+    private void addPawnPushes(List<Move> moves, Board board, Square from, Color color) {
         int direction    = (color == Color.WHITE) ? 1 : -1;
-        int startRow     = (color == Color.WHITE) ? 1 : 6;
+        int startRow     = (color == Color.WHITE) ? 1 : BLACK_PAWN_START_ROW;
         int promotionRow = (color == Color.WHITE) ? 7 : 0;
         int oneStepRow   = from.row() + direction;
 
-        if (isInBounds(oneStepRow, from.col()) && board.getPiece(new Square(oneStepRow, from.col())) == null) {
-            addPawnMove(moves, from, new Square(oneStepRow, from.col()), promotionRow);
-            int twoStepRow = from.row() + 2 * direction;
-            if (from.row() == startRow && board.getPiece(new Square(twoStepRow, from.col())) == null) {
-                moves.add(new Move(from, new Square(twoStepRow, from.col())));
-            }
+        if (!isInBounds(oneStepRow, from.col())) {
+            return;
         }
+        Square oneStep = new Square(oneStepRow, from.col());
+        if (board.getPiece(oneStep) != null) {
+            return;
+        }
+        addPawnMove(moves, from, oneStep, promotionRow);
+
+        int twoStepRow = from.row() + 2 * direction;
+        Square twoStep = new Square(twoStepRow, from.col());
+        if (from.row() == startRow && board.getPiece(twoStep) == null) {
+            moves.add(new Move(from, twoStep));
+        }
+    }
+
+    private void addPawnCaptures(List<Move> moves, Board board, Square from, Color color) {
+        int direction    = (color == Color.WHITE) ? 1 : -1;
+        int promotionRow = (color == Color.WHITE) ? 7 : 0;
+        int oneStepRow   = from.row() + direction;
 
         for (int deltaCol : new int[]{-1, 1}) {
             int captureCol = from.col() + deltaCol;
-            if (!isInBounds(oneStepRow, captureCol)) continue;
+            if (!isInBounds(oneStepRow, captureCol)) {
+                continue;
+            }
             Square target = new Square(oneStepRow, captureCol);
             Piece targetPiece = board.getPiece(target);
             if (targetPiece != null && targetPiece.color() != color) {
@@ -120,13 +151,13 @@ public class MoveGenerator {
                 moves.add(new Move(from, target));
             }
         }
-
-        return moves;
     }
 
     private void addPawnMove(List<Move> moves, Square from, Square to, int promotionRow) {
         if (to.row() == promotionRow) {
-            for (PieceType piece : PROMOTION_PIECES) moves.add(new Move(from, to, piece));
+            for (PieceType piece : PROMOTION_PIECES) {
+                moves.add(new Move(from, to, piece));
+            }
         } else {
             moves.add(new Move(from, to));
         }
@@ -138,43 +169,51 @@ public class MoveGenerator {
 
     private List<Move> kingMoves(Board board, Square from, Color color, boolean includeCastling) {
         List<Move> moves = leapMoves(board, from, color, KING_OFFSETS);
-        if (includeCastling) moves.addAll(castlingMoves(board, from, color));
+        if (includeCastling) {
+            moves.addAll(castlingMoves(board, from, color));
+        }
         return moves;
     }
 
     private List<Move> castlingMoves(Board board, Square kingSquare, Color color) {
         List<Move> moves = new ArrayList<>();
-        int row = kingSquare.row();
-
-        // King must not currently be in check
-        if (isAttacked(board, kingSquare, color.opposite())) return moves;
-
-        // Kingside: e→g, transit f
-        if (board.canCastle(color, true)) {
-            Square transit  = new Square(row, 5);
-            Square kingSide = new Square(row, 6);
-            Square rookSq   = new Square(row, 7);
-            if (isEmpty(board, transit) && isEmpty(board, kingSide)
-                    && hasRook(board, rookSq, color)
-                    && !isAttacked(board, transit, color.opposite())) {
-                moves.add(new Move(kingSquare, kingSide));
-            }
+        if (isAttacked(board, kingSquare, color.opposite())) {
+            return moves;
         }
-
-        // Queenside: e→c, transit d, b must be empty
-        if (board.canCastle(color, false)) {
-            Square transit   = new Square(row, 3);
-            Square queenSide = new Square(row, 2);
-            Square betweenSq = new Square(row, 1);
-            Square rookSq    = new Square(row, 0);
-            if (isEmpty(board, transit) && isEmpty(board, queenSide) && isEmpty(board, betweenSq)
-                    && hasRook(board, rookSq, color)
-                    && !isAttacked(board, transit, color.opposite())) {
-                moves.add(new Move(kingSquare, queenSide));
-            }
-        }
-
+        addKingsideCastling(moves, board, kingSquare, color);
+        addQueensideCastling(moves, board, kingSquare, color);
         return moves;
+    }
+
+    private void addKingsideCastling(List<Move> moves, Board board, Square kingSquare, Color color) {
+        if (!board.canCastle(color, true)) {
+            return;
+        }
+        int row          = kingSquare.row();
+        Square transit   = new Square(row, KING_KINGSIDE_TRANSIT_COL);
+        Square kingSide  = new Square(row, KING_KINGSIDE_DEST_COL);
+        Square rookSq    = new Square(row, 7);
+        if (isEmpty(board, transit) && isEmpty(board, kingSide)
+                && hasRook(board, rookSq, color)
+                && !isAttacked(board, transit, color.opposite())) {
+            moves.add(new Move(kingSquare, kingSide));
+        }
+    }
+
+    private void addQueensideCastling(List<Move> moves, Board board, Square kingSquare, Color color) {
+        if (!board.canCastle(color, false)) {
+            return;
+        }
+        int row          = kingSquare.row();
+        Square transit   = new Square(row, KING_QUEENSIDE_TRANSIT_COL);
+        Square queenSide = new Square(row, KING_QUEENSIDE_DEST_COL);
+        Square betweenSq = new Square(row, KING_QUEENSIDE_BETWEEN_COL);
+        Square rookSq    = new Square(row, 0);
+        if (isEmpty(board, transit) && isEmpty(board, queenSide) && isEmpty(board, betweenSq)
+                && hasRook(board, rookSq, color)
+                && !isAttacked(board, transit, color.opposite())) {
+            moves.add(new Move(kingSquare, queenSide));
+        }
     }
 
     /** Check whether a square is attacked by the given color (using attack moves, no castling). */
@@ -200,7 +239,9 @@ public class MoveGenerator {
         for (int[] offset : offsets) {
             int row = from.row() + offset[0];
             int col = from.col() + offset[1];
-            if (!isInBounds(row, col)) continue;
+            if (!isInBounds(row, col)) {
+                continue;
+            }
             Piece target = board.getPiece(new Square(row, col));
             if (target == null || target.color() != color) {
                 moves.add(new Move(from, new Square(row, col)));
@@ -223,7 +264,9 @@ public class MoveGenerator {
                 if (target == null) {
                     moves.add(new Move(from, new Square(row, col)));
                 } else {
-                    if (target.color() != color) moves.add(new Move(from, new Square(row, col)));
+                    if (target.color() != color) {
+                        moves.add(new Move(from, new Square(row, col)));
+                    }
                     break;
                 }
                 row += direction[0];
