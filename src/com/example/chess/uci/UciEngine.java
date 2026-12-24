@@ -15,6 +15,8 @@ import com.example.chess.search.SearchEngine;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class UciEngine {
@@ -25,6 +27,7 @@ public class UciEngine {
     private final LegalMoveFilter legalMoveFilter = new LegalMoveFilter();
     private final GameStateEvaluator gameStateEvaluator = new GameStateEvaluator();
     private final SearchEngine searchEngine = new SearchEngine();
+    private final List<String> positionHistory = new ArrayList<>();
 
     public void run() {
         board.setupStartingPosition();
@@ -46,6 +49,7 @@ public class UciEngine {
             System.out.println("readyok");
         } else if (command.equals("ucinewgame")) {
             board.setupStartingPosition();
+            positionHistory.clear();
         } else if (command.startsWith("position")) {
             handlePosition(command);
         } else if (command.startsWith("go")) {
@@ -72,6 +76,8 @@ public class UciEngine {
             }
         }
 
+        positionHistory.clear();
+
         if (tokens.length >= 2 && tokens[1].equals("fen")) {
             int fenEnd = movesIndex != -1 ? movesIndex : tokens.length;
             if (fenEnd >= 8) { // "position" + "fen" + 6 FEN fields
@@ -82,9 +88,12 @@ public class UciEngine {
             board.setupStartingPosition();
         }
 
+        positionHistory.add(board.positionKey());
+
         if (movesIndex != -1) {
             for (int i = movesIndex + 1; i < tokens.length; i++) {
                 moveExecutor.applyMove(board, parseMove(tokens[i]));
+                positionHistory.add(board.positionKey());
             }
         }
     }
@@ -93,6 +102,19 @@ public class UciEngine {
         Color sideToMove = board.getSideToMove();
         List<Move> pseudoLegal = moveGenerator.generateAllMoves(board, sideToMove);
         List<Move> legalMoves = legalMoveFilter.filterLegal(board, sideToMove, pseudoLegal);
+
+        if (board.getHalfmoveClock() >= 100) {
+            System.out.println("info score cp 0");
+            System.out.println("bestmove 0000");
+            return;
+        }
+
+        String currentKey = board.positionKey();
+        if (Collections.frequency(positionHistory, currentKey) >= 3) {
+            System.out.println("info score cp 0");
+            System.out.println("bestmove 0000");
+            return;
+        }
 
         GameState state = gameStateEvaluator.evaluate(board, sideToMove, legalMoves);
         if (state == GameState.CHECKMATE) {
