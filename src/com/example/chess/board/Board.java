@@ -2,10 +2,15 @@ package com.example.chess.board;
 
 public class Board {
     public static final int SIZE = 8;
-    private static final int WHITE_PAWN_ROW = 1;
-    private static final int BLACK_PAWN_ROW = 6;
+
+    private static final int WHITE_PAWN_ROW  = 1;
+    private static final int BLACK_PAWN_ROW  = 6;
     private static final int WHITE_BACK_RANK = 0;
     private static final int BLACK_BACK_RANK = 7;
+
+    private static final int FEN_CASTLING_FIELD   = 2;
+    private static final int FEN_EN_PASSANT_FIELD = 3;
+    private static final int FEN_HALFMOVE_FIELD   = 4;
 
     private static final PieceType[] BACK_RANK_ORDER = {
             PieceType.ROOK, PieceType.KNIGHT, PieceType.BISHOP, PieceType.QUEEN,
@@ -13,15 +18,13 @@ public class Board {
     };
 
     private final Piece[][] squares = new Piece[SIZE][SIZE];
-    private Color sideToMove = Color.WHITE;
-
+    private Color sideToMove    = Color.WHITE;
     private boolean whiteKingside  = false;
     private boolean whiteQueenside = false;
     private boolean blackKingside  = false;
     private boolean blackQueenside = false;
-
     private Square enPassantTarget = null;
-    private int halfmoveClock = 0;
+    private int halfmoveClock      = 0;
 
     // --- side to move ---
 
@@ -32,13 +35,27 @@ public class Board {
     // --- castling rights ---
 
     public boolean canCastle(Color color, boolean kingside) {
-        if (color == Color.WHITE) return kingside ? whiteKingside : whiteQueenside;
-        else                      return kingside ? blackKingside : blackQueenside;
+        if (color == Color.WHITE) {
+            return kingside ? whiteKingside : whiteQueenside;
+        } else {
+            return kingside ? blackKingside : blackQueenside;
+        }
     }
 
     public void clearCastlingRight(Color color, boolean kingside) {
-        if (color == Color.WHITE) { if (kingside) whiteKingside = false; else whiteQueenside = false; }
-        else                      { if (kingside) blackKingside  = false; else blackQueenside  = false; }
+        if (color == Color.WHITE) {
+            if (kingside) {
+                whiteKingside = false;
+            } else {
+                whiteQueenside = false;
+            }
+        } else {
+            if (kingside) {
+                blackKingside = false;
+            } else {
+                blackQueenside = false;
+            }
+        }
     }
 
     public void clearAllCastlingRights(Color color) {
@@ -75,7 +92,7 @@ public class Board {
         sideToMove    = Color.WHITE;
         whiteKingside = whiteQueenside = blackKingside = blackQueenside = true;
         enPassantTarget = null;
-        halfmoveClock = 0;
+        halfmoveClock   = 0;
 
         for (int col = 0; col < SIZE; col++) {
             squares[WHITE_PAWN_ROW][col] = new Piece(PieceType.PAWN, Color.WHITE);
@@ -94,37 +111,98 @@ public class Board {
         clearBoard();
         whiteKingside = whiteQueenside = blackKingside = blackQueenside = false;
         enPassantTarget = null;
+        halfmoveClock   = 0;
 
         parsePiecePlacement(fields[0]);
         sideToMove = fields[1].equals("b") ? Color.BLACK : Color.WHITE;
 
-        if (fields.length >= 3) parseCastlingRights(fields[2]);
-        if (fields.length >= 4) parseEnPassant(fields[3]);
-        halfmoveClock = 0;
-        if (fields.length >= 5) {
-            try { halfmoveClock = Integer.parseInt(fields[4]); } catch (NumberFormatException ignored) {}
+        if (fields.length > FEN_CASTLING_FIELD) {
+            parseCastlingRights(fields[FEN_CASTLING_FIELD]);
+        }
+        if (fields.length > FEN_EN_PASSANT_FIELD) {
+            parseEnPassant(fields[FEN_EN_PASSANT_FIELD]);
+        }
+        if (fields.length > FEN_HALFMOVE_FIELD) {
+            try {
+                halfmoveClock = Integer.parseInt(fields[FEN_HALFMOVE_FIELD]);
+            } catch (NumberFormatException ignored) {
+                // keep default 0
+            }
         }
     }
 
     private void parseCastlingRights(String castling) {
-        if (castling.equals("-")) return;
+        if (castling.equals("-")) {
+            return;
+        }
         for (char c : castling.toCharArray()) {
             switch (c) {
                 case 'K' -> whiteKingside  = true;
                 case 'Q' -> whiteQueenside = true;
                 case 'k' -> blackKingside  = true;
                 case 'q' -> blackQueenside = true;
+                default  -> { /* unknown castling flag — ignore */ }
             }
         }
     }
 
     private void parseEnPassant(String ep) {
-        if (ep.equals("-") || ep.length() < 2) return;
+        if (ep.equals("-") || ep.length() < 2) {
+            return;
+        }
         int col = ep.charAt(0) - 'a';
         int row = ep.charAt(1) - '1';
         if (col >= 0 && col < SIZE && row >= 0 && row < SIZE) {
             enPassantTarget = new Square(row, col);
         }
+    }
+
+    // --- position key (first 4 FEN fields — used for repetition detection) ---
+
+    public String positionKey() {
+        return fenPiecePlacement()
+                + ' ' + (sideToMove == Color.WHITE ? 'w' : 'b')
+                + ' ' + fenCastlingKey()
+                + ' ' + fenEnPassantKey();
+    }
+
+    private String fenPiecePlacement() {
+        StringBuilder sb = new StringBuilder();
+        for (int row = SIZE - 1; row >= 0; row--) {
+            int empty = 0;
+            for (int col = 0; col < SIZE; col++) {
+                Piece piece = squares[row][col];
+                if (piece == null) {
+                    empty++;
+                } else {
+                    if (empty > 0) {
+                        sb.append(empty);
+                        empty = 0;
+                    }
+                    sb.append(piece.charSymbol());
+                }
+            }
+            if (empty > 0) {
+                sb.append(empty);
+            }
+            if (row > 0) {
+                sb.append('/');
+            }
+        }
+        return sb.toString();
+    }
+
+    private String fenCastlingKey() {
+        String key = (whiteKingside ? "K" : "") + (whiteQueenside ? "Q" : "")
+                   + (blackKingside ? "k" : "") + (blackQueenside ? "q" : "");
+        return key.isEmpty() ? "-" : key;
+    }
+
+    private String fenEnPassantKey() {
+        if (enPassantTarget == null) {
+            return "-";
+        }
+        return "" + (char) ('a' + enPassantTarget.col()) + (char) ('1' + enPassantTarget.row());
     }
 
     // --- copy ---
@@ -149,19 +227,24 @@ public class Board {
     // --- helpers ---
 
     private void clearBoard() {
-        for (int row = 0; row < SIZE; row++)
-            for (int col = 0; col < SIZE; col++)
+        for (int row = 0; row < SIZE; row++) {
+            for (int col = 0; col < SIZE; col++) {
                 squares[row][col] = null;
+            }
+        }
     }
 
     private void placeBackRank(int row, Color color) {
-        for (int col = 0; col < SIZE; col++)
+        for (int col = 0; col < SIZE; col++) {
             squares[row][col] = new Piece(BACK_RANK_ORDER[col], color);
+        }
     }
 
     private void parsePiecePlacement(String placement) {
         String[] ranks = placement.split("/");
-        if (ranks.length != SIZE) return;
+        if (ranks.length != SIZE) {
+            return;
+        }
 
         for (int i = 0; i < SIZE; i++) {
             int row = SIZE - 1 - i;
@@ -171,7 +254,9 @@ public class Board {
                     col += c - '0';
                 } else {
                     Piece piece = fenCharToPiece(c);
-                    if (piece != null && col < SIZE) squares[row][col] = piece;
+                    if (piece != null && col < SIZE) {
+                        squares[row][col] = piece;
+                    }
                     col++;
                 }
             }
@@ -192,44 +277,15 @@ public class Board {
         return type != null ? new Piece(type, color) : null;
     }
 
-    public String positionKey() {
-        StringBuilder sb = new StringBuilder();
-        for (int row = SIZE - 1; row >= 0; row--) {
-            int empty = 0;
-            for (int col = 0; col < SIZE; col++) {
-                Piece piece = squares[row][col];
-                if (piece == null) {
-                    empty++;
-                } else {
-                    if (empty > 0) { sb.append(empty); empty = 0; }
-                    sb.append(piece.charSymbol());
-                }
-            }
-            if (empty > 0) sb.append(empty);
-            if (row > 0) sb.append('/');
-        }
-        sb.append(' ').append(sideToMove == Color.WHITE ? 'w' : 'b');
-        sb.append(' ');
-        String castling = (whiteKingside ? "K" : "") + (whiteQueenside ? "Q" : "")
-                        + (blackKingside ? "k" : "") + (blackQueenside ? "q" : "");
-        sb.append(castling.isEmpty() ? "-" : castling);
-        sb.append(' ');
-        if (enPassantTarget != null) {
-            sb.append((char) ('a' + enPassantTarget.col()));
-            sb.append((char) ('1' + enPassantTarget.row()));
-        } else {
-            sb.append('-');
-        }
-        return sb.toString();
-    }
-
     public void printBoard() {
         for (int row = SIZE - 1; row >= 0; row--) {
             for (int col = 0; col < SIZE; col++) {
                 Piece piece = squares[row][col];
                 char symbol = (piece == null) ? '.' : piece.charSymbol();
                 System.out.print(symbol);
-                if (col < SIZE - 1) System.out.print(' ');
+                if (col < SIZE - 1) {
+                    System.out.print(' ');
+                }
             }
             System.out.println();
         }

@@ -10,6 +10,10 @@ import java.util.List;
 
 public class MoveExecutor {
 
+    private static final int KING_KINGSIDE_COL      = 6;
+    private static final int ROOK_KINGSIDE_TO_COL   = 5;
+    private static final int ROOK_QUEENSIDE_TO_COL  = 3;
+
     private final MoveGenerator moveGenerator = new MoveGenerator();
 
     public boolean applyMove(Board board, Move move) {
@@ -45,10 +49,10 @@ public class MoveExecutor {
 
         // castling: also move the rook
         if (isCastling) {
-            boolean kingside = move.to().col() == 6;
+            boolean kingside = move.to().col() == KING_KINGSIDE_COL;
             int row = move.from().row();
             Square rookFrom = new Square(row, kingside ? 7 : 0);
-            Square rookTo   = new Square(row, kingside ? 5 : 3);
+            Square rookTo   = new Square(row, kingside ? ROOK_KINGSIDE_TO_COL : ROOK_QUEENSIDE_TO_COL);
             board.setPiece(rookTo, board.getPiece(rookFrom));
             board.setPiece(rookFrom, null);
         }
@@ -70,8 +74,12 @@ public class MoveExecutor {
     }
 
     private boolean isEnPassant(Board board, Piece piece, Move move) {
-        if (piece.type() != PieceType.PAWN) return false;
-        if (move.from().col() == move.to().col()) return false; // straight move
+        if (piece.type() != PieceType.PAWN) {
+            return false;
+        }
+        if (move.from().col() == move.to().col()) {
+            return false; // straight move
+        }
         return board.getPiece(move.to()) == null; // diagonal to empty square = en passant
     }
 
@@ -92,10 +100,18 @@ public class MoveExecutor {
     }
 
     private void clearRookCastlingRight(Board board, Square square) {
-        if (square.row() == 0 && square.col() == 0) board.clearCastlingRight(Color.WHITE, false);
-        if (square.row() == 0 && square.col() == 7) board.clearCastlingRight(Color.WHITE, true);
-        if (square.row() == 7 && square.col() == 0) board.clearCastlingRight(Color.BLACK, false);
-        if (square.row() == 7 && square.col() == 7) board.clearCastlingRight(Color.BLACK, true);
+        if (square.row() == 0 && square.col() == 0) {
+            board.clearCastlingRight(Color.WHITE, false);
+        }
+        if (square.row() == 0 && square.col() == 7) {
+            board.clearCastlingRight(Color.WHITE, true);
+        }
+        if (square.row() == 7 && square.col() == 0) {
+            board.clearCastlingRight(Color.BLACK, false);
+        }
+        if (square.row() == 7 && square.col() == 7) {
+            board.clearCastlingRight(Color.BLACK, true);
+        }
     }
 
     private void updateEnPassantTarget(Board board, Piece piece, Move move) {
